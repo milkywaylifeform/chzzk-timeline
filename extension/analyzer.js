@@ -112,6 +112,23 @@ const CZT = (() => {
       (e.note || '').trim()].filter(x => x !== '').join(' ')).join('\n') + (entries.length ? '\n' : '');
   }
 
+  // 'H:MM:SS' 또는 'MM:SS'를 초로. 형식이 틀리면 null.
+  function parseTime(text) {
+    const parts = String(text).trim().split(':');
+    if (parts.length < 2 || parts.length > 3 || !parts.every(p => /^\d+$/.test(p))) return null;
+    return parts.reduce((sec, p) => sec * 60 + Number(p), 0);
+  }
+
+  // formatEntries 가 만든 텍스트를 다시 목록으로 읽는다. 파이썬판의 parse_entries 와 같다.
+  function parseEntries(text) {
+    const out = [];
+    for (const line of String(text).split(/\r?\n/)) {
+      const m = line.match(/^\s*(?:\d+\s+)?(\d+:\d{2}:\d{2}|\d{1,2}:\d{2})(?:\s+\((\d+):(\d{2})\))?\s*(.*)$/);
+      if (m) out.push({start: parseTime(m[1]), length: m[2] ? Number(m[2]) * 60 + Number(m[3]) : 0, note: m[4].trim()});
+    }
+    return out;
+  }
+
   // ---- 다시보기 정보 ----
 
   function parseVideoNo(url) {
@@ -263,7 +280,7 @@ const CZT = (() => {
   }
 
   return {HOP_SEC, TimelineError, fmt, rollingFloor, autoThreshold, findSegments, describe, segment,
-          formatEntries, parseVideoNo, videoInfo, lowestVariant, loadPlaylist, sideLevelDb, analyzeVideo};
+          formatEntries, parseTime, parseEntries, parseVideoNo, videoInfo, lowestVariant, loadPlaylist, sideLevelDb, analyzeVideo};
 })();
 
 if (typeof module !== 'undefined') module.exports = CZT;     // node 에서 계산 함수를 검사할 때

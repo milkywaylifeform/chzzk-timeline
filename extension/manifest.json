@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "치지직 노래 타임라인 (테스트)",
-  "version": "0.1.0",
-  "description": "치지직 다시보기 페이지에서 곡 시작 시각을 브라우저 안에서 분석합니다. 서버 없이 동작하는지 확인하는 시험판입니다.",
+  "name": "치지직 노래 타임라인",
+  "version": "0.2.0",
+  "description": "치지직 다시보기 페이지에서 곡 시작 시각을 자동으로 찾고, 영상을 보면서 고쳐 타임라인을 만듭니다.",
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://chzzk.naver.com/*"],
