@@ -1,0 +1,4 @@
+numpy>=1.20
+requests
+# 데스크톱 편집 창(song_timeline_gui.py)을 쓸 때만 필요
+PySide6
