@@ -37,6 +37,9 @@ HOP_SEC = HOP / SAMPLE_RATE
 FLOOR_WINDOW = 12               # 바닥 레벨을 보는 창 (6초)
 FLOOR_PERCENTILE = 20
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0"}
+# 이보다 짧은 구간은 '? 짧음'으로 표시한다. 댓글 타임라인과 견줘 보면 90초보다 짧은 구간은
+# 8개 중 1개만 실제 곡이었다 (eval/README.md).
+SHORT_LENGTH = 90
 
 
 def fmt(sec):
@@ -333,7 +336,7 @@ def describe(db, segments, long_length):
         note = ""
         if level < typical - 6:
             note = "? 소리가 작음 - 대기화면 BGM일 수 있음"
-        elif length < 60 or (gap <= 6 and length < 130):
+        elif length < SHORT_LENGTH or (gap <= 6 and length < 130):
             note = "? 짧음 - 앞 곡의 연속/재시작일 수 있음"
         elif length > long_length:
             note = "? 김 - 두 곡이 붙었을 수 있음"

@@ -9,6 +9,7 @@ const CZT = (() => {
   const HOP_SEC = HOP / SAMPLE_RATE;
   const FLOOR_WINDOW = 12;            // 바닥 레벨을 보는 창 (6초)
   const FLOOR_PERCENTILE = 20;
+  const SHORT_LENGTH = 90;            // 이보다 짧은 구간은 '? 짧음'으로 표시 (근거: eval/README.md)
   const BATCH = 30;                   // 한 번에 묶어 푸는 조각 수
   const FETCHES = 16;                 // 동시에 받는 조각 수
   const DECODERS = 3;                 // 동시에 푸는 묶음 수
@@ -91,7 +92,7 @@ const CZT = (() => {
       prevEnd = b * HOP_SEC;
       let note = '';
       if (levels[i] < typical - 6) note = '? 소리가 작음 - 대기화면 BGM일 수 있음';
-      else if (length < 60 || (gap <= 6 && length < 130)) note = '? 짧음 - 앞 곡의 연속/재시작일 수 있음';
+      else if (length < SHORT_LENGTH || (gap <= 6 && length < 130)) note = '? 짧음 - 앞 곡의 연속/재시작일 수 있음';
       else if (length > longLength) note = '? 김 - 두 곡이 붙었을 수 있음';
       return {start: Math.floor(start), length: Math.floor(length), note};
     });
