@@ -90,6 +90,15 @@ Python과 ffmpeg 없이 치지직 다시보기 페이지 안에서 바로 분석
 
 환경 변수 `CHZZK_NID_AUT`, `CHZZK_NID_SES`에 네이버 쿠키 값을 넣으면 됩니다. [chzzk-vod-downloader-v2](https://github.com/honey720/chzzk-vod-downloader-v2)를 쓰고 있다면 그 설정에 넣어 둔 쿠키를 자동으로 읽습니다.
 
+## 검사
+
+```
+python -m unittest discover tests    # 계산 함수, 파이썬판과 확장 프로그램의 일치
+node --test tests/                   # 확장 프로그램의 주소와 재생목록 읽기
+```
+
+네트워크와 ffmpeg 없이 돕니다. 구간을 나누는 계산은 파이썬판(`song_timeline.py`)과 확장 프로그램(`extension/analyzer.js`)에 따로 있으므로, 한쪽을 고치면 일치 검사가 실패합니다. node가 없으면 일치 검사는 건너뜁니다.
+
 ## 라이선스
 
 GPL-3.0. 다시보기 정보 조회(`chzzk.py`)는 chzzk-vod-downloader-v2의 코드를 바탕으로 했습니다.
