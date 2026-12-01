@@ -9,7 +9,11 @@ const CZT = (() => {
   const HOP_SEC = HOP / SAMPLE_RATE;
   const FLOOR_WINDOW = 12;            // 바닥 레벨을 보는 창 (6초)
   const FLOOR_PERCENTILE = 20;
-  const SHORT_LENGTH = 90;            // 이보다 짧은 구간은 '? 짧음'으로 표시 (근거: eval/README.md)
+  // '?' 표시 기준. 댓글 타임라인과 견줘 정했다 (eval/README.md).
+  const SHORT_LENGTH = 90;            // 이보다 짧으면 '짧음'
+  const FULL_LENGTH = 130;            // 이보다 길면 온전한 한 곡으로 본다
+  const NEAR_GAP = 20;                // 앞 구간과 이보다 가깝고 FULL_LENGTH보다 짧으면 앞 곡의 연속
+  const QUIET_DB = 6;                 // 온전한 곡들의 보통 레벨보다 이만큼 작으면 '소리가 작음'
   const BATCH = 30;                   // 한 번에 묶어 푸는 조각 수
   const FETCHES = 16;                 // 동시에 받는 조각 수
   const DECODERS = 3;                 // 동시에 푸는 묶음 수
@@ -85,14 +89,16 @@ const CZT = (() => {
   function describe(db, segments, longLength) {
     if (!segments.length) return [];
     const levels = segments.map(([a, b]) => median(db.subarray(a, b)));
-    const typical = median(levels);
+    // 보통 레벨은 온전한 곡들로만 잰다. 짧은 BGM 구간이 많은 방송에서 기준이 끌려 내려가지 않게.
+    const full = levels.filter((_, i) => (segments[i][1] - segments[i][0]) * HOP_SEC >= FULL_LENGTH);
+    const typical = median(full.length ? full : levels);
     let prevEnd = 0;
     return segments.map(([a, b], i) => {
       const start = a * HOP_SEC, length = (b - a) * HOP_SEC, gap = start - prevEnd;
       prevEnd = b * HOP_SEC;
       let note = '';
-      if (levels[i] < typical - 6) note = '? 소리가 작음 - 대기화면 BGM일 수 있음';
-      else if (length < SHORT_LENGTH || (gap <= 6 && length < 130)) note = '? 짧음 - 앞 곡의 연속/재시작일 수 있음';
+      if (levels[i] < typical - QUIET_DB) note = '? 소리가 작음 - 대기화면 BGM일 수 있음';
+      else if (length < SHORT_LENGTH || (gap < NEAR_GAP && length < FULL_LENGTH)) note = '? 짧음 - 앞 곡의 연속/재시작일 수 있음';
       else if (length > longLength) note = '? 김 - 두 곡이 붙었을 수 있음';
       return {start: Math.floor(start), length: Math.floor(length), note};
     });

@@ -37,9 +37,11 @@ HOP_SEC = HOP / SAMPLE_RATE
 FLOOR_WINDOW = 12               # 바닥 레벨을 보는 창 (6초)
 FLOOR_PERCENTILE = 20
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0"}
-# 이보다 짧은 구간은 '? 짧음'으로 표시한다. 댓글 타임라인과 견줘 보면 90초보다 짧은 구간은
-# 8개 중 1개만 실제 곡이었다 (eval/README.md).
-SHORT_LENGTH = 90
+# '?' 표시 기준. 댓글 타임라인과 견줘 정했다 (eval/README.md).
+SHORT_LENGTH = 90               # 이보다 짧으면 '짧음' (8개 중 1개만 실제 곡)
+FULL_LENGTH = 130               # 이보다 길면 온전한 한 곡으로 본다
+NEAR_GAP = 20                   # 앞 구간과 이보다 가깝고 FULL_LENGTH보다 짧으면 앞 곡의 연속
+QUIET_DB = 6                    # 온전한 곡들의 보통 레벨보다 이만큼 작으면 '소리가 작음'
 
 
 def fmt(sec):
@@ -328,15 +330,17 @@ def describe(db, segments, long_length):
     if not segments:
         return []
     levels = [float(np.median(db[a:b])) for a, b in segments]
-    typical = float(np.median(levels))
+    # 보통 레벨은 온전한 곡들로만 잰다. 짧은 BGM 구간이 많은 방송에서 기준이 끌려 내려가지 않게.
+    full = [level for (a, b), level in zip(segments, levels) if (b - a) * HOP_SEC >= FULL_LENGTH]
+    typical = float(np.median(full or levels))
     entries, prev_end = [], 0.0
     for (a, b), level in zip(segments, levels):
         start, length = a * HOP_SEC, (b - a) * HOP_SEC
         gap, prev_end = start - prev_end, b * HOP_SEC
         note = ""
-        if level < typical - 6:
+        if level < typical - QUIET_DB:
             note = "? 소리가 작음 - 대기화면 BGM일 수 있음"
-        elif length < SHORT_LENGTH or (gap <= 6 and length < 130):
+        elif length < SHORT_LENGTH or (gap < NEAR_GAP and length < FULL_LENGTH):
             note = "? 짧음 - 앞 곡의 연속/재시작일 수 있음"
         elif length > long_length:
             note = "? 김 - 두 곡이 붙었을 수 있음"
