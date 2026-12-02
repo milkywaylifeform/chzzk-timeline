@@ -35,11 +35,11 @@ DEFAULT = {"window": st.FLOOR_WINDOW, "percentile": st.FLOOR_PERCENTILE, "offset
            "merge_gap": 4, "min_length": 50}
 
 
-def load():
-    """[{videoNo, db, songs: [초]}] - 레벨이 준비된 기준 영상만."""
-    with open(os.path.join(HERE, "sample.txt"), encoding="utf-8") as f:
+def load(name=""):
+    """[{videoNo, db, songs: [초]}] - 레벨이 준비된 기준 영상만. name: 묶음 이름 ("" 또는 "2")."""
+    with open(os.path.join(HERE, "sample%s.txt" % name), encoding="utf-8") as f:
         sample = {line.strip() for line in f if line.strip() and not line.startswith("#")}
-    with open(os.path.join(DATA, "truth.json"), encoding="utf-8") as f:
+    with open(os.path.join(DATA, "truth%s.json" % name), encoding="utf-8") as f:
         truth = json.load(f)
     videos = []
     for v in truth:
@@ -167,9 +167,10 @@ def main():
     ap.add_argument("--videos", action="store_true", help="영상별 성적")
     ap.add_argument("--detail", action="store_true", help="길이별, 의심 표시별로 댓글과 맞은 비율")
     ap.add_argument("--grid", action="store_true", help="설정을 바꿔 가며 비교")
+    ap.add_argument("--set", default="", help="기준 영상 묶음. 비우면 sample.txt, 2 면 sample2.txt (확인용)")
     args = ap.parse_args()
 
-    videos = load()
+    videos = load(args.set)
     if not videos:
         sys.exit("기준 자료가 없습니다. collect.py 와 levels.py 를 먼저 돌리세요.")
     print("기준 영상 %d개, 댓글의 곡 %d개\n" % (len(videos), sum(len(v["songs"]) for v in videos)))

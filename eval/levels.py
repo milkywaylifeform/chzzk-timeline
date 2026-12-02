@@ -9,6 +9,7 @@
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -19,26 +20,30 @@ import song_timeline as st
 LEVELS = os.path.join(HERE, "data", "levels")
 
 
-def sample():
-    with open(os.path.join(HERE, "sample.txt"), encoding="utf-8") as f:
+def sample(name="sample.txt"):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
         return [line.strip() for line in f if line.strip() and not line.startswith("#")]
+
+
+def fetch(video_no):
+    path = os.path.join(LEVELS, video_no + ".npy")
+    if os.path.exists(path):
+        return
+    began = time.time()
+    try:
+        source, _title, duration = st.resolve_source("https://chzzk.naver.com/video/" + video_no)
+        db = st.side_level_db(source)
+    except Exception as e:
+        print("%s 실패: %s" % (video_no, str(e).splitlines()[0]), flush=True)
+        return
+    np.save(path, db.astype(np.float32))
+    print("%s  %s  %.0f초" % (video_no, st.fmt(duration), time.time() - began), flush=True)
 
 
 def main():
     os.makedirs(LEVELS, exist_ok=True)
-    for video_no in sys.argv[1:] or sample():
-        path = os.path.join(LEVELS, video_no + ".npy")
-        if os.path.exists(path):
-            continue
-        began = time.time()
-        try:
-            source, _title, duration = st.resolve_source("https://chzzk.naver.com/video/" + video_no)
-            db = st.side_level_db(source)
-        except st.TimelineError as e:
-            print("%s 실패: %s" % (video_no, str(e).splitlines()[0]), flush=True)
-            continue
-        np.save(path, db.astype(np.float32))
-        print("%s  %s  %.0f초" % (video_no, st.fmt(duration), time.time() - began), flush=True)
+    with ThreadPoolExecutor(3) as pool:         # 영상 셋씩 동시에
+        list(pool.map(fetch, sys.argv[1:] or sample()))
 
 
 if __name__ == "__main__":

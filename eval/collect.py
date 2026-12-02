@@ -6,6 +6,7 @@
 댓글 작성자 정보는 저장하지 않는다.
 
     python eval/collect.py --scan 2000 --want 40
+    python eval/collect.py --scan 4000 --want 120 --out found2.json   # 다른 파일에 쓰기
     python eval/collect.py --sample        # eval/sample.txt 의 영상만 다시 받기
 """
 import argparse
@@ -74,6 +75,7 @@ def main():
     ap.add_argument("--min-items", type=int, default=6, help="타임라인으로 볼 최소 줄 수")
     ap.add_argument("--min-hours", type=float, default=1.0)
     ap.add_argument("--max-hours", type=float, default=6.0)
+    ap.add_argument("--out", default="truth.json", help="eval/data 안에 쓸 파일 이름 (--scan 일 때)")
     ap.add_argument("--sample", action="store_true", help="목록을 훑지 않고 eval/sample.txt 의 영상만 받음")
     args = ap.parse_args()
 
@@ -119,7 +121,7 @@ def main():
         cursor = (page.get("page") or {}).get("next") or {}
         if not cursor:
             break
-    with open(os.path.join(DATA, "truth.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(DATA, args.out), "w", encoding="utf-8") as f:
         json.dump(found, f, ensure_ascii=False, indent=1)
     print("목록 %d개 중 %d개의 댓글을 확인, 타임라인 %d개" % (seen, checked, len(found)))
 
